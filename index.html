@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>souGPT.exe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #f9f9f8;
+            --bg-sidebar: #f0f0ee;
+            --text-main: #1d1d1b;
+            --text-muted: #82827f;
+            --border-color: #e5e5e0;
+            --accent: #d97757;
+            --input-bg: #ffffff;
+            --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-ai: 'Lora', Georgia, serif;
+            --bubble-user: #f0f0ee;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+        }
+
+        .sidebar-logo {
+            font-family: var(--font-ai);
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--accent);
+        }
+
+        .new-chat-btn {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-family: var(--font-ui);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover { background-color: #e5e5e0; }
+
+        /* ── MAIN CONTENT ── */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .model-selector {
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* ── CHAT CONTAINER ── */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chat-inner {
+            width: 100%;
+            max-width: 768px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            padding-bottom: 24px;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user { align-items: flex-end; }
+        .message.ai { align-items: flex-start; }
+
+        /* ── AVATAR AI ── */
+        .avatar {
+            width: 32px; 
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        .avatar svg {
+            width: 100%;
+            height: 100%;
+            fill: var(--accent);
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.88); }
+        }
+
+        .avatar.thinking {
+            animation: pulse-fast 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(0.75); opacity: 0.6; }
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        .msg-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .content {
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-main);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message.ai .content {
+            font-family: var(--font-ai);
+            font-size: 17px;
+        }
+
+        .message.user .content {
+            font-family: var(--font-ui);
+            background-color: var(--bubble-user);
+            padding: 12px 18px;
+            border-radius: 20px;
+            border-bottom-right-radius: 4px;
+            max-width: 80%;
+            font-size: 15px;
+        }
+
+        /* ── THINKING BLOCK ── */
+        
+        .thinking-loader {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            padding: 8px 0;
+            margin-bottom: 8px;
+        }
+
+        .thinking-loader div {
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            animation: pulse-dot 2.4s infinite ease-in-out both;
+        }
+
+        .thinking-loader div:nth-child(1) { animation-delay: -0.55s; }
+        .thinking-loader div:nth-child(2) { animation-delay: -0.27s; }
+
+        @keyframes pulse-dot {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ── INPUT AREA ── */
+        .input-wrapper {
+            padding: 0 24px 24px 24px;
+            display: flex;
+            justify-content: center;
+            background: linear-gradient(to top, var(--bg-main) 80%, transparent);
+        }
+
+        .input-box {
+            width: 100%;
+            max-width: 768px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: border-color 0.2s;
+        }
+
+        .input-box:focus-within {
+            border-color: #c0c0bb;
+        }
+
+        .input-box textarea {
+            width: 100%;
+            border: none; outline: none; resize: none;
+            font-family: var(--font-ui);
+            font-size: 16px;
+            line-height: 1.5;
+            color: var(--text-main);
+            max-height: 200px;
+            min-height: 24px;
+            background: transparent;
+            padding: 4px 0;
+        }
+
+        .input-box textarea::placeholder { color: var(--text-muted); }
+
+        .input-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .sys-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .sys-btn:hover { background-color: #f0f0ee; color: var(--text-main); }
+
+        .send-btn {
+            background-color: var(--accent);
+            color: #fff;
+            border: none;
+            width: 32px; height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, opacity 0.2s;
+        }
+
+        .send-btn:hover:not(:disabled) { background-color: #c06344; }
+        .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-overlay.active { display: flex; }
+        
+        .modal {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .modal h3 {
+            font-family: var(--font-ai);
+            font-size: 20px; font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .modal p {
+            font-size: 13px; color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .modal textarea {
+            width: 100%; height: 180px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 13px;
+            resize: vertical;
+            margin-bottom: 16px;
+            outline: none;
+            color: var(--text-main);
+        }
+
+        .modal textarea:focus { border-color: var(--accent); }
+
+        .modal-actions {
+            display: flex; justify-content: flex-end; gap: 8px;
+        }
+
+        .modal-actions button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: none;
+            font-family: var(--font-ui);
+            font-size: 14px; font-weight: 500;
+        }
+
+        .btn-cancel { background: transparent; color: var(--text-muted); }
+        .btn-cancel:hover { background: #f0f0ee; }
+        .btn-save { background: var(--text-main); color: #fff; }
+        .btn-save:hover { background: #000; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d1cd; border-radius: 10px; }
+
+        /* ── v3: layar penuh, markdown, kode, pengaturan ── */
+        :root { --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace; }
+        [hidden] { display: none !important; }
+        html, body { height: 100%; }
+        body { height: 100vh; height: 100dvh; overflow: hidden; }
+        .sidebar { flex-shrink: 0; height: 100%; overflow-y: auto; }
+        .sidebar-spacer { flex: 1; }
+        .main-content { min-width: 0; height: 100%; }
+        .chat-container { min-height: 0; overflow-x: hidden; }
+        .chat-inner, .message, .message .content { min-width: 0; max-width: 100%; }
+        .message.ai { align-items: stretch; }
+        .message.user .content { overflow-wrap: anywhere; }
+        .input-box { min-width: 0; }
+        .input-actions { gap: 8px; }
+        .icon-btn { background: transparent; border: none; color: var(--text-muted); width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .icon-btn:hover { background: #e5e5e0; color: var(--text-main); }
+        .menu-btn { display: none; }
+        .sidebar-backdrop { display: none; }
+
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font: 600 13px var(--font-ui); border: none; flex-shrink: 0; background: var(--accent); cursor: pointer; }
+        .user-avatar.big { width: 64px; height: 64px; font-size: 22px; cursor: default; }
+        .profile-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: none; background: transparent; border-radius: 10px; cursor: pointer; text-align: left; font-family: var(--font-ui); color: var(--text-main); }
+        .profile-row:hover { background: #e5e5e0; }
+        .profile-text { min-width: 0; }
+        .profile-name { display: block; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .profile-sub { display: block; font-size: 12px; color: var(--text-muted); }
+
+        .message.ai .content.md { white-space: normal; overflow-wrap: anywhere; }
+        .md > *:last-child { margin-bottom: 0; }
+        .md p { margin: 0 0 12px; }
+        .md h2, .md h3, .md h4, .md h5 { font-family: var(--font-ui); font-weight: 600; line-height: 1.3; margin: 16px 0 8px; }
+        .md h2 { font-size: 20px; } .md h3 { font-size: 18px; } .md h4, .md h5 { font-size: 16px; }
+        .md ul, .md ol { margin: 0 0 12px; padding-left: 24px; }
+        .md li { margin: 4px 0; }
+        .md blockquote { margin: 0 0 12px; padding-left: 14px; border-left: 3px solid var(--border-color); color: var(--text-muted); }
+        .md a { color: var(--accent); }
+        .md code { font-family: var(--font-mono); font-size: 0.85em; background: #efefeb; padding: 2px 6px; border-radius: 6px; }
+        .code-block { margin: 0 0 14px; border: 1px solid var(--border-color); border-radius: 12px; background: #fff; overflow: hidden; max-width: 100%; }
+        .code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 14px; background: #f0f0ee; border-bottom: 1px solid var(--border-color); font: 500 13px var(--font-ui); color: var(--text-muted); }
+        .copy-btn { background: transparent; border: none; color: var(--text-muted); font: 500 13px var(--font-ui); padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+        .copy-btn:hover { background: #e5e5e0; color: var(--text-main); }
+        .code-block pre { margin: 0; padding: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .code-block pre code { display: block; background: none; padding: 0; border-radius: 0; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.55; white-space: pre; tab-size: 4; color: #2b2b28; }
+
+        /* ── Warna syntax highlighting ── */
+        .code-block code .tok-kw   { color: #cf222e; }
+        .code-block code .tok-str  { color: #1a7f37; }
+        .code-block code .tok-num  { color: #0550ae; }
+        .code-block code .tok-const{ color: #0550ae; }
+        .code-block code .tok-com  { color: #6e7781; font-style: italic; }
+        .code-block code .tok-fn   { color: #8250df; }
+        .code-block code .tok-type { color: #6639ba; }
+        .code-block code .tok-bi   { color: #0969da; }
+        .code-block code .tok-var  { color: #953800; }
+        .code-block code .tok-attr { color: #953800; }
+        .code-block code .tok-tag  { color: #116329; }
+
+        .modal.settings { max-width: 720px; width: 92%; max-height: 86vh; max-height: 86dvh; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+        .settings-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 8px 20px; }
+        .settings-head h3 { margin: 0; }
+        .settings-body { display: flex; flex: 1; min-height: 0; }
+        .settings-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; width: 170px; flex-shrink: 0; border-right: 1px solid var(--border-color); }
+        .settings-nav button { text-align: left; background: none; border: none; padding: 8px 12px; border-radius: 8px; font: 500 14px var(--font-ui); color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+        .settings-nav button.active { background: var(--bg-sidebar); color: var(--text-main); }
+        .settings-panel { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 20px 20px; }
+        .profile-top { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+        .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+        .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; outline: none; }
+        .swatch.sel { box-shadow: 0 0 0 2px var(--bg-main), 0 0 0 4px var(--text-main); }
+        .field { display: block; margin-bottom: 14px; }
+        .field > span { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+        .field small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+        .field input, .field textarea { width: 100%; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; font: 16px var(--font-ui); background: var(--input-bg); color: var(--text-main); outline: none; margin: 0; height: auto; }
+        .field textarea { height: 110px; resize: vertical; }
+        .field textarea.tall { height: 220px; }
+        .field input:focus, .field textarea:focus { border-color: var(--accent); }
+        .switch-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; cursor: pointer; }
+        .switch-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+        .modal.settings .modal-actions { padding: 12px 20px; border-top: 1px solid var(--border-color); }
+
+        @media (max-width: 768px) {
+            .menu-btn { display: flex; }
+            .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(84vw, 300px); transform: translateX(-100%); transition: transform 0.25s ease; z-index: 60; box-shadow: 4px 0 24px rgba(0,0,0,0.12); padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+            .sidebar.open { transform: none; }
+            .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 55; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+            .sidebar-backdrop.show { opacity: 1; pointer-events: auto; }
+            .header { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; }
+            .chat-container { padding: 12px 16px; }
+            .input-wrapper { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+            .message.ai .content { font-size: 16px; }
+            .modal.settings { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; border: none; }
+            .settings-body { flex-direction: column; }
+            .settings-nav { flex-direction: row; width: auto; border-right: none; border-bottom: 1px solid var(--border-color); overflow-x: auto; padding: 4px 12px; }
+        }
+
+        /* ── v4: riwayat chat tersimpan ── */
+        .message.instant { animation: none; }
+        .sidebar { overflow: hidden; }
+        .new-chat-btn { margin-bottom: 12px; flex-shrink: 0; }
+        .profile-row { flex-shrink: 0; }
+        .chat-search { width: 100%; flex-shrink: 0; border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font: 16px var(--font-ui); background: var(--input-bg); color: var(--text-main); outline: none; }
+        .chat-search:focus { border-color: var(--accent); }
+        .chat-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px 8px; padding: 0 6px; }
+        .chat-group { font: 600 12px var(--font-ui); color: var(--text-muted); padding: 12px 8px 4px; }
+        .chat-empty { font-size: 13px; color: var(--text-muted); padding: 12px 8px; line-height: 1.5; }
+        .chat-item { --row-bg: var(--bg-sidebar); position: relative; display: flex; align-items: center; border-radius: 8px; background: var(--row-bg); }
+        .chat-item:hover, .chat-item.active { --row-bg: #e3e3de; }
+        .chat-item-main { flex: 1; min-width: 0; padding: 8px 10px; cursor: pointer; border-radius: 8px; outline: none; font-size: 14px; }
+        .chat-item-main:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+        .chat-item-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chat-item.active .chat-item-title { font-weight: 500; }
+        .chat-item-acts { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: none; padding-left: 14px; border-radius: 0 8px 8px 0; background: linear-gradient(to right, transparent, var(--row-bg) 12px); }
+        .chat-item:hover .chat-item-acts, .chat-item:focus-within .chat-item-acts, .chat-item.active .chat-item-acts { display: flex; }
+        .chat-item-act { width: 28px; height: 28px; border: none; background: transparent; color: var(--text-muted); border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .chat-item-act:hover { background: #d4d4cf; color: var(--text-main); }
+        .chat-item-act.danger:hover { color: #c0392b; }
+        .rename-input { width: 100%; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; font: 14px var(--font-ui); background: var(--input-bg); color: var(--text-main); outline: none; }
+        @media (hover: none) { .chat-item-acts { display: flex; } .chat-item-act { width: 34px; height: 34px; } }
+        .storage-note { flex-shrink: 0; font-size: 12px; line-height: 1.45; color: #9a3412; background: #fff1e6; border: 1px solid #fdd5b5; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+
+        .data-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .data-btn { border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-main); border-radius: 8px; padding: 8px 14px; font: 500 14px var(--font-ui); cursor: pointer; display: inline-block; }
+        .data-btn:hover { background: #f0f0ee; }
+        .data-btn.danger { color: #c0392b; }
+        .data-title { font-size: 13px; font-weight: 500; margin: 18px 0 8px; }
+        .data-status { font-size: 13px; color: var(--text-muted); min-height: 18px; margin-top: 4px; }
+        .modal .data-text { width: 100%; height: 90px; border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; font: 13px var(--font-mono); background: var(--input-bg); color: var(--text-main); outline: none; resize: vertical; margin-bottom: 8px; }
+        .modal .data-text:focus { border-color: var(--accent); }
+
+        /* ── v5: mode thinking ── */
+        :root { --think-text: #6b6a66; }
+        .input-left { display: flex; align-items: center; gap: 2px; min-width: 0; flex-wrap: wrap; }
+        .think-toggle.on { color: var(--accent); background: rgba(217,119,87,.12); }
+        .think-toggle.on:hover { color: var(--accent); background: rgba(217,119,87,.2); }
+        .think-toggle.dim { opacity: .5; }
+        .hint { display: block; color: var(--text-muted); font-size: 12px; margin: -6px 0 14px 28px; line-height: 1.45; }
+        .think { margin: 0 0 12px; }
+        .think-head { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 4px 0; background: none; border: none; font: 400 15px var(--font-ui); color: var(--think-text); cursor: pointer; text-align: left; }
+        .think-head:hover { color: var(--text-main); }
+        .think-dots { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding-left: 4px; }
+        .think-dots i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+        .think-dots i:nth-child(2) { width: 5px; height: 5px; }
+        .think-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .think-time { flex-shrink: 0; color: var(--text-muted); }
+        .think-time:empty { display: none; }
+        .think .chev { flex-shrink: 0; transition: transform .15s; }
+        [aria-expanded="true"] > .chev { transform: rotate(90deg); }
+        .think-card { margin-top: 8px; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; }
+        .think-row + .think-row { border-top: 1px solid var(--border-color); }
+        .think-row-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; background: none; border: none; font: 400 14px var(--font-ui); color: var(--think-text); cursor: pointer; text-align: left; }
+        .think-row-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .think-body { padding: 0 14px 12px; font: 400 14px/1.6 var(--font-ui); color: var(--think-text); }
+        .think-body p { margin: 0 0 2px; overflow-wrap: anywhere; }
+        @keyframes think-dot { 0%, 100% { transform: scale(.7); opacity: .45; } 50% { transform: scale(1.3); opacity: 1; } }
+        @keyframes think-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+        .think.active .think-dots i { animation: think-dot 2.2s ease-in-out infinite; }
+        .think.active .think-dots i:nth-child(2) { animation-delay: .28s; }
+        .think.active .think-dots i:nth-child(3) { animation-delay: .56s; }
+        .think.active .think-title { background: linear-gradient(90deg, var(--think-text) 40%, #c4c4bf 50%, var(--think-text) 60%) 100% 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: think-shimmer 3.4s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { .think.active .think-dots i, .think.active .think-title { animation: none; } }
+
+        /* ── v6: login Google + unggah gambar ── */
+        .user-avatar { background-size: cover; background-position: center; }
+        .login-box { flex-shrink: 0; margin-bottom: 8px; }
+        .login-btn { width: 100%; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--input-bg); color: var(--text-main); font: 500 14px var(--font-ui); cursor: pointer; }
+        .login-btn:hover { background: #f4f4f1; }
+        #local-login { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .login-note { font-size: 12px; line-height: 1.45; color: var(--text-muted); margin: 6px 2px 0; overflow-wrap: anywhere; }
+        .login-box .login-btn { margin-top: 6px; }
+        .attach-btn { padding: 4px 6px; }
+        .attach-strip { display: flex; gap: 10px; flex-wrap: wrap; padding: 4px 0 10px; }
+        .att { position: relative; width: 64px; height: 64px; }
+        .att img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-color); }
+        .att button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; border: none; background: var(--text-main); color: #fff; font: 14px/1 var(--font-ui); cursor: pointer; }
+        .msg-imgs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 80%; }
+        .msg-imgs img { max-width: 220px; max-height: 220px; object-fit: cover; border-radius: 14px; border: 1px solid var(--border-color); }
+    </style>
+</head>
+<body>
+<svg style="display: none;">
+        <symbol id="icon-anthropic" viewBox="0 0 100 100">
+            <path d="M48.4,97.0 L47.2,96.9 L45.3,95.4 L44.1,92.6 L45.3,84.7 L48.9,66.6 L48.8,64.1 L35.4,81.5 L29.9,87.8 L27.9,89.8 L25.6,89.9 L24.0,89.1 L24.0,86.6 L42.5,62.3 L43.6,60.3 L42.9,60.4 L19.5,76.5 L14.6,76.5 L12.9,74.5 L12.8,72.5 L13.4,71.5 L21.4,65.8 L37.0,56.0 L39.0,54.4 L37.8,53.9 L12.3,52.8 L5.5,52.2 L3.6,50.3 L3.1,49.3 L3.3,47.7 L5.5,46.9 L31.9,48.5 L33.9,48.9 L38.6,49.2 L39.5,48.9 L38.4,47.7 L13.0,30.1 L11.4,28.4 L10.6,26.9 L10.2,23.7 L12.2,21.2 L13.4,20.7 L16.7,21.0 L39.4,37.4 L39.5,36.7 L38.6,34.9 L26.3,12.7 L25.5,9.6 L25.3,6.8 L27.7,3.7 L29.5,3.0 L33.7,3.7 L35.4,5.2 L50.0,37.6 L50.4,36.7 L51.2,30.0 L53.1,11.0 L55.5,6.2 L57.5,5.0 L58.7,5.0 L60.6,5.9 L62.5,9.2 L58.7,31.6 L58.4,34.7 L58.7,35.5 L73.6,16.1 L78.1,12.3 L79.1,12.2 L82.7,13.0 L83.4,13.8 L84.2,14.8 L85.0,17.3 L85.0,19.8 L84.3,21.4 L68.1,43.4 L68.5,43.7 L72.0,43.4 L93.3,40.0 L96.0,41.4 L96.4,42.2 L96.1,45.0 L95.2,46.6 L69.7,52.4 L68.0,53.2 L77.5,54.4 L84.6,54.7 L92.6,55.6 L94.9,57.2 L96.9,59.9 L96.8,61.9 L94.9,63.1 L92.5,64.0 L90.1,63.9 L70.1,58.7 L66.1,57.8 L64.9,58.0 L66.5,59.8 L86.5,78.4 L86.8,80.8 L86.2,82.0 L85.4,82.4 L84.0,82.0 L78.3,78.0 L64.9,66.6 L64.7,67.8 L64.9,68.4 L75.6,83.9 L75.7,87.9 L75.3,89.1 L73.6,90.1 L70.7,89.8 L69.7,89.0 L57.4,70.6 L54.3,66.5 L53.8,67.8 L52.0,93.4 L51.2,95.3 L50.5,96.1Z"/>
+        </symbol>
+    </svg>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">
+                <svg><use href="#icon-anthropic"></use></svg>
+            </div>
+            souGPT.exe
+        </div>
+        <button class="new-chat-btn" onclick="newChat(); toggleSidebar(false)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            New chat
+        </button>
+        <input class="chat-search" id="chat-search" type="search" placeholder="Cari chat..." autocomplete="off" oninput="renderList()">
+        <div class="chat-list" id="chat-list"></div>
+        <div class="storage-note" id="storage-note" hidden>Chat tidak bisa disimpan di browser ini (penyimpanan diblokir atau penuh), jadi akan hilang saat halaman ditutup. Pakai Pengaturan → Data untuk mengunduh cadangan.</div>
+        <div class="login-box">
+            <div id="g-btn"></div>
+            <button class="login-btn" id="local-login" onclick="openAcct()"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Masuk dengan Google</button>
+            <div class="login-note" id="login-note"></div>
+            <button class="login-btn" id="logout-btn" onclick="googleLogout()" hidden>Keluar</button>
+        </div>
+        <button class="profile-row" onclick="openSettings('profile')">
+            <span class="user-avatar" data-user-avatar></span>
+            <span class="profile-text"><span class="profile-name" id="profile-name"></span><span class="profile-sub">Pengaturan</span></span>
+        </button>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <button class="icon-btn menu-btn" onclick="toggleSidebar(true)" aria-label="Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+            </button>
+            <div class="model-selector">souGPT.exe</div>
+            <button class="user-avatar" data-user-avatar onclick="openSettings('profile')" aria-label="Profil dan pengaturan"></button>
+        </div>
+
+        <div class="chat-container" id="chat-container">
+            <div class="chat-inner" id="chat-inner"></div>
+        </div>
+
+        <div class="input-wrapper">
+            <div class="input-box">
+                <div class="attach-strip" id="attach-strip" hidden></div>
+                <textarea id="chat-input" placeholder="Message souGPT.exe..." rows="1" oninput="autoResize(this)" onkeydown="handleKeyDown(event)"></textarea>
+                <div class="input-actions">
+                    <div class="input-left">
+                    <button class="sys-btn attach-btn" type="button" onclick="$('img-file').click()" aria-label="Unggah gambar" title="Unggah gambar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg></button>
+                    <input type="file" id="img-file" accept="image/*" multiple hidden onchange="addImages(this.files); this.value = ''">
+                    <button class="sys-btn" onclick="openSettings('instructions')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        System Instructions
+                    </button>
+                    <button class="sys-btn think-toggle" id="think-toggle" type="button" aria-pressed="true" onclick="toggleThink()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"></path></svg>Thinking</button>
+                    </div>
+                    <button class="send-btn" id="send-btn" onclick="sendMessage()" aria-label="Kirim">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="acct-overlay" onclick="if (event.target === this) closeAcct()">
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Masuk dengan Google" style="max-width:380px">
+            <h3>Masuk dengan Google</h3>
+            <p>Isi akun yang mau dipakai. Chat disimpan otomatis di browser ini untuk akun tersebut.</p>
+            <label class="field"><span>Nama</span><input id="acct-name" maxlength="60" autocomplete="name"></label>
+            <label class="field"><span>Email</span><input id="acct-email" type="email" maxlength="80" autocomplete="email" onkeydown="if (event.key === 'Enter') submitAcct()"></label>
+            <div class="login-note" id="acct-err" style="color:#c0392b"></div>
+            <div class="modal-actions"><button class="btn-cancel" onclick="closeAcct()">Batal</button><button class="btn-save" onclick="submitAcct()">Lanjutkan</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settings-overlay" onclick="if (event.target === this) closeSettings()">
+        <div class="modal settings" role="dialog" aria-modal="true" aria-label="Pengaturan">
+            <div class="settings-head">
+                <h3>Pengaturan</h3>
+                <button class="icon-btn" onclick="closeSettings()" aria-label="Tutup">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="settings-body">
+                <div class="settings-nav">
+                    <button data-tab="profile" onclick="showTab('profile')">Profil</button>
+                    <button data-tab="instructions" onclick="showTab('instructions')">Instruksi AI</button>
+                    <button data-tab="connection" onclick="showTab('connection')">Koneksi</button>
+                    <button data-tab="data" onclick="showTab('data')">Data</button>
+                </div>
+                <div class="settings-panel">
+                    <section data-panel="profile">
+                        <div class="profile-top">
+                            <span class="user-avatar big" id="preview-avatar"></span>
+                            <div class="swatches" id="swatches"></div>
+                        </div>
+                        <label class="field"><span>Nama lengkap</span><input id="set-name" maxlength="60" autocomplete="off" oninput="updatePreview()"></label>
+                        <label class="field"><span>Nama panggilan</span><input id="set-nick" maxlength="40" autocomplete="off" oninput="updatePreview()"><small>Cara souGPT.exe memanggilmu.</small></label>
+                        <label class="field"><span>Pekerjaan atau peran</span><input id="set-role" maxlength="80" autocomplete="off"></label>
+                        <label class="field"><span>Tentang saya</span><textarea id="set-about" maxlength="600"></textarea><small>Dikirim ke AI sebagai konteks di setiap percakapan.</small></label>
+                    </section>
+                    <section data-panel="instructions" hidden>
+                        <label class="field"><span>System Instructions</span><textarea id="set-system" class="tall" placeholder="You are Sherif, an AI..."></textarea><small>Dikirim sebagai <code>role: "system"</code> di setiap API call, bersama profilmu.</small></label>
+                    </section>
+                    <section data-panel="connection" hidden>
+                        <label class="switch-row"><input type="checkbox" id="set-dummy"><span>Mode dummy (tanpa API key, balasan palsu)</span></label>
+                        <label class="switch-row"><input type="checkbox" id="set-think"><span>Mode thinking</span></label>
+                        <small class="hint">Thinking asli dari model: dibaca dari field reasoning API atau blok &lt;think&gt;, ditampilkan seperti di Claude. Tidak berlaku saat mode dummy aktif. Muncul hanya kalau modelnya benar-benar mengirimnya.</small>
+                        <label class="field"><span>API URL</span><input id="set-url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                        <label class="field"><span>API key</span><input id="set-key" type="password" autocomplete="off"><small>Disimpan di browser perangkat ini.</small></label>
+                        <label class="field"><span>Model</span><input id="set-model" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                        <label class="field"><span>Google Client ID (opsional)</span><input id="set-gclient" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com"><small>Kosongkan untuk pakai login lokal tanpa Cloud. Isi hanya kalau mau verifikasi Google asli (butuh Google Cloud + hosting http/https).</small></label>
+                    </section>
+                    <section data-panel="data" hidden>
+                        <p class="data-status" id="data-info" style="margin-top:0"></p>
+                        <div class="data-title">Cadangan</div>
+                        <div class="data-actions">
+                            <button type="button" class="data-btn" onclick="exportChats()">Unduh cadangan (.json)</button>
+                            <button type="button" class="data-btn" onclick="copyBackup()">Salin cadangan</button>
+                        </div>
+                        <div class="data-title">Pulihkan</div>
+                        <div class="data-actions">
+                            <label class="data-btn">Pilih file cadangan<input type="file" id="import-file" accept=".json,application/json,text/plain" hidden onchange="importFile(this)"></label>
+                        </div>
+                        <textarea class="data-text" id="import-text" placeholder="atau tempel isi cadangan di sini" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+                        <div class="data-actions"><button type="button" class="data-btn" onclick="importPasted()">Impor dari teks</button></div>
+                        <div class="data-status" id="data-status"></div>
+                        <div class="data-title">Hapus</div>
+                        <div class="data-actions"><button type="button" class="data-btn danger" onclick="clearAllChats()">Hapus semua chat</button></div>
+                    </section>
+                </div>
+            </div>
+            <div class="modal-actions" id="settings-actions">
+                <button class="btn-cancel" onclick="closeSettings()">Batal</button>
+                <button class="btn-save" onclick="saveSettings()">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const F = "`".repeat(3);
+        const COLORS = ["#d97757", "#c2410c", "#7c3aed", "#2563eb", "#0d9488", "#16a34a", "#db2777", "#52525b"];
+        const DEFAULTS = {
+            name: "", nick: "", role: "", about: "", color: "#d97757", system: "",
+            dummy: true, think: true,
+            url: "https://api.runcomputer.id/v1",
+            key: "rc_live_18edf744b8b1b3919ed2512e7dda032a6e208099",
+            model: "subq-savant-1.4-free"
+        };
+
+        // localStorage bisa diblokir (mis. file dibuka lewat content://), jadi selalu ada cadangan di memori.
+        const mem = {};
+        const store = {
+            get(k) { try { return localStorage.getItem(k); } catch (e) { return k in mem ? mem[k] : null; } },
+            set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { mem[k] = v; return false; } }
+        };
+
+        function loadSettings() {
+            let saved = {};
+            try { saved = JSON.parse(store.get('sougpt_settings') || '{}') || {}; } catch (e) {}
+            const out = { ...DEFAULTS, ...saved };
+            const legacy = store.get('sougpt_system');
+            if (legacy && !saved.system) out.system = legacy;
+            return out;
+        }
+
+        let settings = loadSettings();
+        let draftColor = settings.color;
+
+        /* ── Riwayat chat (disimpan di localStorage) ── */
+        const GOOGLE_CLIENT_ID = ''; // opsional: isi di sini, atau lewat Pengaturan → Koneksi
+        let CHATS_KEY = 'sougpt_chats', CURRENT_KEY = 'sougpt_current';
+        let account = null; // akun Google yang sedang masuk
+        try { const a = JSON.parse(store.get('sougpt_user') || 'null'); if (a && typeof a.sub === 'string') account = a; } catch (e) {}
+        function setKeys() { const k = account ? '_g' + account.sub : ''; CHATS_KEY = 'sougpt_chats' + k; CURRENT_KEY = 'sougpt_current' + k; }
+        setKeys();
+        let chats = [];            // chat yang sudah tersimpan, terbaru di atas
+        let current = null;        // chat yang sedang dibuka (belum masuk daftar sampai pesan pertama dikirim)
+        let persistOK = true;      // false kalau browser menolak menulis ke localStorage
+        let renamingId = null;
+        const pending = new Map(); // id chat -> id elemen loading, untuk permintaan yang masih berjalan
+
+        function newId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+        function makeChat() { const t = Date.now(); return { id: newId(), title: '', created: t, updated: t, messages: [] }; }
+
+        function cleanChat(c) {
+            if (!c || typeof c !== 'object' || typeof c.id !== 'string' || !c.id || !Array.isArray(c.messages)) return null;
+            const messages = c.messages
+                .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+                .map(m => {
+                    const o = { role: m.role, content: m.content };
+                    if (m.role === 'user' && Array.isArray(m.images)) {
+                        const im = m.images.filter(u => typeof u === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(u)).slice(0, 4);
+                        if (im.length) o.images = im;
+                    }
+                    if (m.role === 'assistant' && typeof m.think === 'string' && m.think.trim()) {
+                        o.think = m.think.slice(0, 20000);
+                        if (typeof m.thinkMs === 'number' && isFinite(m.thinkMs) && m.thinkMs >= 0) o.thinkMs = Math.round(m.thinkMs);
+                    }
+                    return o;
+                });
+            const created = Number(c.created) || Date.now();
+            return {
+                id: c.id.slice(0, 64),
+                title: typeof c.title === 'string' ? c.title.slice(0, 120) : '',
+                created: created,
+                updated: Number(c.updated) || created,
+                messages: messages
+            };
+        }
+
+        function loadChats() {
+            let raw = [];
+            try { raw = JSON.parse(store.get(CHATS_KEY) || '[]'); } catch (e) {}
+            if (!Array.isArray(raw)) return [];
+            return raw.map(cleanChat).filter(Boolean).sort((a, b) => b.updated - a.updated);
+        }
+
+        function saveAll() {
+            persistOK = store.set(CHATS_KEY, JSON.stringify(chats));
+            $('storage-note').hidden = persistOK;
+        }
+
+        // Dasar untuk menulis: isi penyimpanan terbaru (supaya perubahan dari tab lain tidak tertimpa).
+        // Kalau penulisan terakhir gagal, pakai yang ada di memori.
+        function baseChats() { return persistOK ? loadChats() : chats.slice(); }
+
+        function persistChat(chat) {
+            const fresh = baseChats().filter(c => c.id !== chat.id);
+            fresh.push(chat);
+            fresh.sort((a, b) => b.updated - a.updated);
+            chats = fresh;
+            if (current && current.id === chat.id) current = chat;
+            saveAll();
+        }
+
+        function getChat(id) {
+            return chats.find(c => c.id === id) || (current && current.id === id ? current : null);
+        }
+
+        function makeTitle(text) {
+            const t = text.replace(/\s+/g, ' ').trim();
+            return t.length > 48 ? t.slice(0, 47).trimEnd() + '…' : t;
+        }
+
+        const chatInner = $('chat-inner');
+        const input = $('chat-input');
+        const sendBtn = $('send-btn');
+
+        const AVATAR_SVG = `
+            <div class="avatar">
+                <svg viewBox="0 0 100 100"><use href="#icon-anthropic"></use></svg>
+            </div>
+        `;
+
+        /* ── Markdown aman (semua teks di-escape dulu) ── */
+        function esc(s) {
+            return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function inline(s) {
+            const codes = [];
+            s = esc(s).replace(/`([^`\n]+)`/g, (m, c) => { codes.push(c); return "\u0001" + (codes.length - 1) + "\u0001"; });
+            s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+                 .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+                 .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            return s.replace(/\u0001(\d+)\u0001/g, (m, i) => "<code>" + codes[i] + "</code>");
+        }
+
+        const LANG_LABEL = {
+            py: "Python", python: "Python", js: "JavaScript", javascript: "JavaScript", ts: "TypeScript", typescript: "TypeScript",
+            jsx: "JSX", tsx: "TSX", sh: "Bash", bash: "Bash", shell: "Bash", zsh: "Bash", cpp: "C++", "c++": "C++", c: "C",
+            cs: "C#", csharp: "C#", java: "Java", go: "Go", rs: "Rust", rust: "Rust", php: "PHP", html: "HTML", css: "CSS",
+            json: "JSON", sql: "SQL", yaml: "YAML", yml: "YAML", md: "Markdown", markdown: "Markdown", kt: "Kotlin",
+            kotlin: "Kotlin", swift: "Swift", rb: "Ruby", ruby: "Ruby", lua: "Lua", ps1: "PowerShell", powershell: "PowerShell",
+            asm: "Assembly", xml: "XML", toml: "TOML", ini: "INI", text: "Teks", txt: "Teks"
+        };
+
+        /* ── Syntax highlighting (bawaan sendiri, tanpa library luar) ──
+           Tokenizer regex ringan per keluarga bahasa: komentar, string, angka,
+           variabel/dekorator dapat warna langsung; identifier diklasifikasi
+           (keyword/builtin/const/key/pemanggilan-fungsi/tipe) lewat tabel per bahasa. */
+        const HL = (() => {
+            const RX_ESC = /[.*+?^${}()|[\]\\]/g;
+            const qe = s => s.replace(RX_ESC, '\\$&');
+            const W = words => new RegExp('^(?:' + words.trim().split(/\s+/).map(qe).join('|') + ')$');
+
+            const DEFAULT = { comments: [], strings: ['"', "'"], template: false, triple: false, stringPrefix: false,
+                variable: null, decorator: false, keywords: null, builtins: null, consts: null,
+                typeHeuristic: false, fnCall: false, keyBefore: null, ci: false };
+
+            function sp(cls, s) { return cls ? '<span class="tok-' + cls + '">' + esc(s) + '</span>' : esc(s); }
+
+            // String berkutip-ganda di shell/PowerShell/PHP melakukan interpolasi variabel ($VAR);
+            // kutip-tunggal tidak. Kalau cfg.interpDouble aktif dan ini string "...", pecah jadi
+            // beberapa <span> (teks string + variabel) alih-alih satu blok warna string polos.
+            function stringPart(str, cfg) {
+                if (!cfg.interpDouble || !cfg.variable || str[0] !== '"') return sp('str', str);
+                const re = new RegExp(cfg.variable, 'g');
+                let out = '', last = 0, m;
+                while ((m = re.exec(str))) {
+                    if (m.index > last) out += sp('str', str.slice(last, m.index));
+                    out += sp('var', m[0]);
+                    last = re.lastIndex;
+                    if (re.lastIndex === m.index) re.lastIndex++;
+                }
+                out += sp('str', str.slice(last));
+                return out;
+            }
+
+            function classifyWord(word, cfg, code, after) {
+                const test = re => re && (cfg.ci ? new RegExp(re.source, 'i') : re).test(word);
+                if (test(cfg.consts)) return sp('const', word);
+                if (test(cfg.keywords)) return sp('kw', word);
+                if (test(cfg.builtins)) return sp('bi', word);
+                if (cfg.keyBefore) {
+                    const mm = code.slice(after).match(/^\s*(:(?!:)|=(?!=))/);
+                    if (mm && cfg.keyBefore.indexOf(mm[1][0]) !== -1) return sp('attr', word);
+                }
+                if (cfg.fnCall && /^\s*\(/.test(code.slice(after))) return sp('fn', word);
+                if (cfg.typeHeuristic && /^[A-Z]/.test(word) && word.length > 1) return sp('type', word);
+                return esc(word);
+            }
+
+            function buildRegex(cfg) {
+                const groups = [];
+                const com = cfg.comments.map(([s, e]) => e == null ? qe(s) + '[^\\n]*' : qe(s) + '[\\s\\S]*?(?:' + qe(e) + '|$)');
+                if (com.length) groups.push('(?<comment>' + com.join('|') + ')');
+                const str = [];
+                if (cfg.triple) str.push("(?:[A-Za-z]{1,2})?(?:'''[\\s\\S]*?'''|\"\"\"[\\s\\S]*?\"\"\")");
+                cfg.strings.forEach(q => {
+                    const Q = qe(q), pre = cfg.stringPrefix ? '(?:[A-Za-z]{1,2})?' : '';
+                    str.push(pre + Q + '(?:\\\\.|[^\\\\' + Q + '\\n])*' + Q);
+                });
+                if (cfg.template) str.push('`(?:\\\\.|[^\\\\`])*`');
+                if (str.length) groups.push('(?<string>' + str.join('|') + ')');
+                groups.push('(?<number>\\b0[xX][0-9a-fA-F_]+n?\\b|\\b0[bB][01_]+n?\\b|\\b0[oO][0-7_]+n?\\b|\\b\\d[\\d_]*\\.?[\\d_]*(?:[eE][+-]?\\d+)?[jJfFlLuU]*\\b)');
+                if (cfg.variable) groups.push('(?<variable>' + cfg.variable + ')');
+                if (cfg.decorator) groups.push('(?<decorator>@[A-Za-z_][A-Za-z0-9_.]*)');
+                groups.push('(?<word>[A-Za-z_$][A-Za-z0-9_$]*[?!]?)');
+                return new RegExp(groups.join('|'), 'g');
+            }
+
+            function run(code, cfg) {
+                const re = buildRegex(cfg);
+                let out = '', last = 0, m;
+                while ((m = re.exec(code))) {
+                    if (m.index > last) out += esc(code.slice(last, m.index));
+                    const g = m.groups;
+                    if (g.comment !== undefined) out += sp('com', g.comment);
+                    else if (g.string !== undefined) out += stringPart(g.string, cfg);
+                    else if (g.number !== undefined) out += sp('num', g.number);
+                    else if (g.variable !== undefined) out += sp('var', g.variable);
+                    else if (g.decorator !== undefined) out += sp('type', g.decorator);
+                    else if (g.word !== undefined) out += classifyWord(g.word, cfg, code, re.lastIndex);
+                    if (re.lastIndex === m.index) re.lastIndex++;
+                    last = re.lastIndex;
+                }
+                out += esc(code.slice(last));
+                return out;
+            }
+
+            /* ── tag kata kunci per bahasa (tidak lengkap, cukup untuk kasus umum) ── */
+            const PY_KW = W("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield");
+            const PY_BI = W("abs all any bool bytearray bytes callable chr classmethod dict dir divmod enumerate eval exec filter float format frozenset getattr hasattr hash hex id input int isinstance issubclass iter len list locals map max min next object oct open ord pow print property range repr reversed round set setattr slice sorted staticmethod str sum super tuple type vars zip self cls __init__ __name__ __main__");
+            const JS_KW_WORDS = "break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new return static super switch this throw try typeof var void while with yield async await of as from get set";
+            const JS_KW = W(JS_KW_WORDS);
+            const JS_BI = W("Array Boolean console Date Error Function JSON Map Math Number Object Promise Proxy Reflect RegExp Set String Symbol WeakMap WeakSet document window fetch require module exports parseInt parseFloat isNaN isFinite");
+            const TS_KW = W(JS_KW_WORDS + " interface type implements namespace declare enum public private protected readonly abstract is keyof infer satisfies");
+            const JAVA_KW = "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while";
+            const CS_KW = W(JAVA_KW + " namespace using var string object bool decimal sbyte uint ulong ushort readonly sealed override virtual base params ref out is as async await delegate event internal null true false");
+            const JAVA_KWX = W(JAVA_KW);
+            const CPP_KW = W("alignas alignof and auto bitand bitor bool break case catch char char8_t char16_t char32_t class concept const consteval constexpr const_cast continue decltype default delete do double dynamic_cast else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not nullptr operator or private protected public register reinterpret_cast requires return short signed sizeof static static_assert static_cast struct switch template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while");
+            const C_KW = W("auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while");
+            const GO_KW = W("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var");
+            const GO_BI = W("append cap close complex copy delete imag len make new panic print println real recover string int int8 int16 int32 int64 uint uint8 uint16 uint32 uint64 byte rune float32 float64 bool error fmt");
+            const RUST_KW = W("as break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while async await");
+            const RUST_BI = W("println vec print format Some None Ok Err Vec String Box Option Result");
+            const PHP_KW = W("abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile extends final finally fn for foreach function global goto if implements include include_once instanceof insteadof interface isset list match namespace new or print private protected public require require_once return static switch throw trait try unset use var while xor yield");
+            const PHP_BI = W("strlen strpos str_replace array_map array_filter array_merge count implode explode isset empty var_dump print_r die exit");
+            const KOTLIN_KW = W("as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while by catch constructor delegate finally get import init override private protected public set vararg companion const data enum inline inner lateinit open sealed suspend");
+            const SWIFT_KW = W("associatedtype class deinit enum extension fallthrough fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else for guard if in repeat return switch where while as Any catch false is nil super self throw throws true try guard");
+            const RUBY_KW = W("alias and begin break case class def defined? do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield");
+            const LUA_KW = W("and break do else elseif end false for function goto if in local nil not or repeat return then true until while");
+            const SQL_KW = W("SELECT FROM WHERE INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP JOIN INNER LEFT RIGHT OUTER ON GROUP BY ORDER HAVING LIMIT OFFSET AS DISTINCT UNION ALL AND OR NOT NULL IS IN LIKE BETWEEN EXISTS CASE WHEN THEN ELSE END PRIMARY KEY FOREIGN REFERENCES DEFAULT UNIQUE INDEX VIEW WITH DESC ASC COUNT SUM AVG MIN MAX");
+            const SHELL_KW = W("if then else elif fi for while do done case esac function return exit break continue export local readonly declare echo printf read shift in select until trap");
+            const PS_KW = W("if else elseif foreach for while do until break continue return function param begin process end try catch finally switch");
+            const ASM_KW = W("mov push pop call ret jmp je jne jg jl jge jle cmp add sub mul div inc dec lea nop and or xor not shl shr test int global extern section db dw dd dq");
+            const ASM_BI = W("eax ebx ecx edx esi edi ebp esp al ah bl bh cl ch dl dh rax rbx rcx rdx rsi rdi rbp rsp r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15");
+            const CONST_TF = W("true false null undefined NaN nullptr NULL");
+
+            function cLang(kw, bi, extra) {
+                return Object.assign({}, DEFAULT, { comments: [['/*', '*/'], ['//', null]],
+                    keywords: kw, builtins: bi || null, consts: CONST_TF, typeHeuristic: true, fnCall: true }, extra || {});
+            }
+
+            const PY_CFG = Object.assign({}, DEFAULT, { comments: [['#', null]], triple: true, stringPrefix: true,
+                keywords: PY_KW, builtins: PY_BI, consts: W("True False None"), decorator: true, typeHeuristic: true, fnCall: true });
+            const JS_CFG = cLang(JS_KW, JS_BI, { template: true });
+            const TS_CFG = cLang(TS_KW, JS_BI, { template: true });
+            const RUBY_CFG = Object.assign({}, DEFAULT, { comments: [['#', null]], keywords: RUBY_KW, consts: W("true false nil"),
+                variable: '[@$]{1,2}[A-Za-z_][A-Za-z0-9_]*', typeHeuristic: true, fnCall: true });
+            const LUA_CFG = Object.assign({}, DEFAULT, { comments: [['--[[', ']]'], ['--', null]], keywords: LUA_KW, consts: W("true false nil"), fnCall: true });
+            const SHELL_CFG = Object.assign({}, DEFAULT, { comments: [['#', null]], keywords: SHELL_KW, interpDouble: true,
+                variable: '\\$\\{[^}]*\\}|\\$[A-Za-z_][A-Za-z0-9_]*|\\$[0-9@*#?$!_-]' });
+            const PS_CFG = Object.assign({}, DEFAULT, { comments: [['<#', '#>'], ['#', null]], keywords: PS_KW, interpDouble: true,
+                consts: W("$true $false $null"), variable: '\\$[A-Za-z_][A-Za-z0-9_:]*' });
+            const SQL_CFG = Object.assign({}, DEFAULT, { comments: [['/*', '*/'], ['--', null]], strings: ["'"], keywords: SQL_KW, ci: true, fnCall: true });
+            const YAML_CFG = Object.assign({}, DEFAULT, { comments: [['#', null]], keyBefore: ':',
+                consts: W("true false null yes no on off True False Null Yes No On Off") });
+            const TOML_CFG = Object.assign({}, DEFAULT, { comments: [['#', null]], keyBefore: '=', consts: W("true false") });
+            const INI_CFG = Object.assign({}, DEFAULT, { comments: [['#', null], [';', null]], keyBefore: '=', consts: W("true false") });
+            const ASM_CFG = Object.assign({}, DEFAULT, { comments: [[';', null], ['#', null]], keywords: ASM_KW, builtins: ASM_BI, keyBefore: ':', ci: true });
+            const FALLBACK = Object.assign({}, DEFAULT, { comments: [['/*', '*/'], ['//', null], ['#', null]], fnCall: true });
+
+            const CONFIGS = {
+                py: PY_CFG, python: PY_CFG,
+                js: JS_CFG, javascript: JS_CFG, jsx: JS_CFG,
+                ts: TS_CFG, typescript: TS_CFG, tsx: TS_CFG,
+                c: cLang(C_KW, W("printf scanf malloc free sizeof NULL")),
+                cpp: cLang(CPP_KW, W("std cout cin endl vector string map set pair make_pair nullptr")), "c++": cLang(CPP_KW),
+                cs: cLang(CS_KW, W("Console List Dictionary String Int32 WriteLine ReadLine")), csharp: cLang(CS_KW),
+                java: cLang(JAVA_KWX, W("System String List Map ArrayList HashMap out println print")),
+                go: cLang(GO_KW, GO_BI), rs: cLang(RUST_KW, RUST_BI), rust: cLang(RUST_KW, RUST_BI),
+                php: cLang(PHP_KW, PHP_BI, { variable: '\\$[A-Za-z_][A-Za-z0-9_]*', interpDouble: true }),
+                kt: cLang(KOTLIN_KW), kotlin: cLang(KOTLIN_KW), swift: cLang(SWIFT_KW),
+                rb: RUBY_CFG, ruby: RUBY_CFG, lua: LUA_CFG,
+                sh: SHELL_CFG, bash: SHELL_CFG, shell: SHELL_CFG, zsh: SHELL_CFG,
+                ps1: PS_CFG, powershell: PS_CFG,
+                sql: SQL_CFG, yaml: YAML_CFG, yml: YAML_CFG, toml: TOML_CFG, ini: INI_CFG, asm: ASM_CFG
+            };
+
+            /* ── Bahasa berstruktur, tidak cocok dipotong per-kata: tokenizer khusus ── */
+            function highlightMarkup(code) {
+                const re = /<!--[\s\S]*?-->|<\/?[a-zA-Z][^>]*>/g;
+                let out = '', last = 0, m;
+                while ((m = re.exec(code))) {
+                    if (m.index > last) out += esc(code.slice(last, m.index));
+                    const tag = m[0];
+                    if (tag.startsWith('<!--')) { out += sp('com', tag); last = re.lastIndex; continue; }
+                    let body = tag.slice(1, -1), selfClose = false, closing = false;
+                    if (body.endsWith('/')) { selfClose = true; body = body.slice(0, -1); }
+                    if (body.startsWith('/')) { closing = true; body = body.slice(1); }
+                    const nameMatch = body.match(/^[a-zA-Z][\w:-]*/);
+                    const name = nameMatch ? nameMatch[0] : '';
+                    const rest = body.slice(name.length);
+                    out += esc('<') + (closing ? esc('/') : '') + sp('tag', name);
+                    const attrRe = /([a-zA-Z_:][\w:.-]*)(\s*=\s*)?("[^"]*"|'[^']*'|[^\s"'=<>`]+)?/g;
+                    let am, lastA = 0;
+                    while ((am = attrRe.exec(rest))) {
+                        if (!am[1]) { if (am.index === attrRe.lastIndex) attrRe.lastIndex++; continue; }
+                        if (am.index > lastA) out += esc(rest.slice(lastA, am.index));
+                        out += sp('attr', am[1]);
+                        if (am[2]) out += esc(am[2]);
+                        if (am[3]) out += sp('str', am[3]);
+                        lastA = attrRe.lastIndex;
+                    }
+                    if (lastA < rest.length) out += esc(rest.slice(lastA));
+                    out += (selfClose ? esc('/') : '') + esc('>');
+                    last = re.lastIndex;
+                }
+                out += esc(code.slice(last));
+                return out;
+            }
+
+            function highlightCSS(code) {
+                const re = /(?<comment>\/\*[\s\S]*?\*\/)|(?<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?<hex>#[0-9a-fA-F]{3,8}\b)|(?<at>@[a-zA-Z-]+)|(?<number>\b\d[\d.]*(?:px|em|rem|%|vh|vw|vmin|vmax|s|ms|deg|fr)?\b)|(?<prop>[a-zA-Z-]+)(?=\s*:)/g;
+                let out = '', last = 0, m;
+                while ((m = re.exec(code))) {
+                    if (m.index > last) out += esc(code.slice(last, m.index));
+                    const g = m.groups;
+                    if (g.comment) out += sp('com', g.comment);
+                    else if (g.string) out += sp('str', g.string);
+                    else if (g.hex) out += sp('const', g.hex);
+                    else if (g.at) out += sp('kw', g.at);
+                    else if (g.number) out += sp('num', g.number);
+                    else if (g.prop) out += sp('attr', g.prop);
+                    if (re.lastIndex === m.index) re.lastIndex++;
+                    last = re.lastIndex;
+                }
+                out += esc(code.slice(last));
+                return out;
+            }
+
+            function highlightJSON(code) {
+                const re = /(?<string>"(?:\\.|[^"\\])*")(?<colon>\s*:)?|(?<kw>\btrue\b|\bfalse\b|\bnull\b)|(?<number>-?\b\d[\d.]*(?:[eE][+-]?\d+)?\b)/g;
+                let out = '', last = 0, m;
+                while ((m = re.exec(code))) {
+                    if (m.index > last) out += esc(code.slice(last, m.index));
+                    const g = m.groups;
+                    if (g.string !== undefined) { out += sp(g.colon ? 'attr' : 'str', g.string); if (g.colon) out += esc(g.colon); }
+                    else if (g.kw) out += sp('const', g.kw);
+                    else if (g.number) out += sp('num', g.number);
+                    if (re.lastIndex === m.index) re.lastIndex++;
+                    last = re.lastIndex;
+                }
+                out += esc(code.slice(last));
+                return out;
+            }
+
+            function highlight(code, lang) {
+                try {
+                    const key = (lang || '').toLowerCase();
+                    if (key === 'json') return highlightJSON(code);
+                    if (key === 'html' || key === 'xml') return highlightMarkup(code);
+                    if (key === 'css') return highlightCSS(code);
+                    if (key === 'md' || key === 'markdown' || key === 'text' || key === 'txt' || !key) return esc(code);
+                    return run(code, CONFIGS[key] || FALLBACK);
+                } catch (e) {
+                    return esc(code);
+                }
+            }
+
+            return { highlight };
+        })();
+
+        function codeBlock(code, lang) {
+            lang = (lang || "").toLowerCase();
+            const label = LANG_LABEL[lang] || (lang ? lang.charAt(0).toUpperCase() + lang.slice(1) : "Kode");
+            return '<div class="code-block"><div class="code-head"><span class="code-lang">' + esc(label) +
+                '</span><button class="copy-btn" type="button" onclick="copyCode(this)">Salin</button></div>' +
+                '<pre><code>' + HL.highlight(code, lang) + '</code></pre></div>';
+        }
+
+        function renderMarkdown(src) {
+            const lines = src.replace(/\r\n?/g, "\n").split("\n"), out = [];
+            const listRe = /^\s*([-*+]|\d+\.)\s+/;
+            const special = l => /^\s*(```|#{1,4}\s|>)/.test(l) || listRe.test(l);
+            let i = 0, m;
+            while (i < lines.length) {
+                const line = lines[i];
+                if ((m = line.match(/^\s*```\s*([\w+#.-]*).*$/))) {
+                    const buf = []; i++;
+                    while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) buf.push(lines[i++]);
+                    i++;
+                    out.push(codeBlock(buf.join("\n"), m[1]));
+                    continue;
+                }
+                if (!line.trim()) { i++; continue; }
+                if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+                    const n = m[1].length + 1;
+                    out.push("<h" + n + ">" + inline(m[2]) + "</h" + n + ">"); i++; continue;
+                }
+                if (/^\s*>/.test(line)) {
+                    const b = [];
+                    while (i < lines.length && /^\s*>/.test(lines[i])) b.push(lines[i++].replace(/^\s*>\s?/, ""));
+                    out.push("<blockquote>" + b.map(inline).join("<br>") + "</blockquote>"); continue;
+                }
+                if (listRe.test(line)) {
+                    const ol = /^\s*\d+\./.test(line), items = [];
+                    while (i < lines.length && listRe.test(lines[i])) items.push(lines[i++].replace(listRe, ""));
+                    const tag = ol ? "ol" : "ul";
+                    out.push("<" + tag + ">" + items.map(x => "<li>" + inline(x) + "</li>").join("") + "</" + tag + ">"); continue;
+                }
+                const p = [];
+                while (i < lines.length && lines[i].trim() && !special(lines[i])) p.push(lines[i++]);
+                if (!p.length) p.push(lines[i++]);
+                out.push("<p>" + p.map(inline).join("<br>") + "</p>");
+            }
+            return out.join("");
+        }
+
+        function copyCode(btn) {
+            const text = btn.closest('.code-block').querySelector('code').textContent;
+            const done = ok => { btn.textContent = ok ? 'Tersalin ✓' : 'Gagal'; setTimeout(() => { btn.textContent = 'Salin'; }, 1500); };
+            const fallback = () => {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (e) {}
+                ta.remove(); done(ok);
+            };
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => done(true), fallback);
+            else fallback();
+        }
+
+        /* ── Login Google: chat tersimpan otomatis per akun ── */
+        function gClientId() { return (settings.gclient || GOOGLE_CLIENT_ID || '').trim(); }
+
+        function decodeJwt(t) {
+            try {
+                const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+                const bin = atob(b + '='.repeat((4 - b.length % 4) % 4));
+                return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+            } catch (e) { return null; }
+        }
+
+        function updateAccountUi() {
+            $('logout-btn').hidden = !account;
+            $('g-btn').hidden = !!account;
+            $('local-login').hidden = !!account || !!gClientId();
+            $('logout-btn').textContent = 'Keluar';
+            $('login-note').textContent = account
+                ? (account.email || account.name || 'Akun Google') + ' · chat tersimpan otomatis di akun ini.'
+                : (gClientId() ? 'Masuk supaya chatmu tersimpan di akun Google.' : 'Masuk supaya chatmu tersimpan otomatis di akunmu.');
+        }
+
+        function drawGBtn() {
+            if (account || !gClientId() || !window.google || !google.accounts) return;
+            google.accounts.id.renderButton($('g-btn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 228 });
+        }
+
+        function afterAccountChange() {
+            store.set(CURRENT_KEY, current.id);
+            renderChat(); renderList(); applyProfile(); updateAccountUi(); refreshDataInfo();
+        }
+
+        function loginAs(u) {
+            if (account && account.sub === u.sub) { // sesi yang sama: cukup segarkan profil
+                account = u; store.set('sougpt_user', JSON.stringify(u)); applyProfile(); updateAccountUi(); return;
+            }
+            const guest = account ? [] : loadChats(); // chat tamu ikut pindah ke akun
+            account = u; store.set('sougpt_user', JSON.stringify(u)); setKeys();
+            const mine = loadChats(), ids = new Set(mine.map(c => c.id));
+            chats = mine.concat(guest.filter(c => !ids.has(c.id))).sort((a, b) => b.updated - a.updated);
+            if (guest.length) { store.set('sougpt_chats', '[]'); store.set('sougpt_current', ''); }
+            saveAll();
+            current = chats.find(c => c.id === store.get(CURRENT_KEY)) || chats[0] || makeChat();
+            afterAccountChange();
+        }
+
+        function googleLogout() {
+            try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+            account = null; store.set('sougpt_user', ''); setKeys();
+            chats = loadChats();
+            current = chats.find(c => c.id === store.get(CURRENT_KEY)) || makeChat();
+            afterAccountChange(); drawGBtn();
+        }
+
+        function openAcct() {
+            $('acct-err').textContent = ''; $('acct-name').value = ''; $('acct-email').value = '';
+            toggleSidebar(false); $('acct-overlay').classList.add('active'); $('acct-name').focus();
+        }
+        function closeAcct() { $('acct-overlay').classList.remove('active'); }
+        function submitAcct() {
+            const name = $('acct-name').value.trim(), email = $('acct-email').value.trim().toLowerCase();
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('acct-err').textContent = 'Isi email yang valid.'; return; }
+            closeAcct();
+            loginAs({ sub: 'l_' + email, name: name || email.split('@')[0], email: email, picture: '' });
+        }
+
+        function initGoogle() {
+            updateAccountUi();
+            if (!gClientId()) return;
+            if (!/^https?:$/.test(location.protocol)) {
+                $('login-note').textContent = 'Login Google hanya jalan kalau halaman dibuka lewat http(s), bukan file. Taruh di hosting (mis. GitHub Pages) atau localhost.';
+                return;
+            }
+            const go = () => {
+                google.accounts.id.initialize({
+                    client_id: gClientId(), auto_select: true, cancel_on_tap_outside: false,
+                    callback: r => { const p = decodeJwt(r.credential); if (p && p.sub) loginAs({ sub: String(p.sub), name: p.name || '', email: p.email || '', picture: p.picture || '' }); }
+                });
+                drawGBtn();
+            };
+            if (window.google && google.accounts) return go();
+            const sc = document.createElement('script');
+            sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = go;
+            sc.onerror = () => { $('login-note').textContent = 'Gagal memuat Google Sign-In. Cek koneksi internet.'; };
+            document.head.appendChild(sc);
+        }
+
+        /* ── Profil dan pengaturan ── */
+        function initials(name) {
+            const w = name.trim().split(/\s+/).filter(Boolean);
+            if (!w.length) return "U";
+            return (w[0][0] + (w.length > 1 ? w[1][0] : "")).toUpperCase();
+        }
+
+        function applyProfile() {
+            const label = settings.nick || settings.name || (account && account.name) || '';
+            const pic = account && /^https:\/\//.test(account.picture || '') ? 'url("' + account.picture.replace(/["\\\s]/g, '') + '")' : '';
+            document.querySelectorAll('[data-user-avatar]').forEach(el => {
+                el.textContent = pic ? '' : initials(label); el.style.backgroundColor = settings.color; el.style.backgroundImage = pic || 'none';
+            });
+            $('profile-name').textContent = label || "Pengguna";
+        }
+
+        function updatePreview() {
+            const el = $('preview-avatar');
+            el.textContent = initials($('set-nick').value || $('set-name').value);
+            el.style.background = draftColor;
+            document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('sel', s.dataset.color === draftColor));
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('[data-panel]').forEach(s => { s.hidden = s.dataset.panel !== tab; });
+            $('settings-actions').hidden = tab === 'data'; // tab Data langsung bekerja, tanpa tombol Simpan
+            if (tab === 'data') { $('data-status').textContent = ''; refreshDataInfo(); }
+        }
+
+        function openSettings(tab) {
+            $('set-name').value = settings.name; $('set-nick').value = settings.nick;
+            $('set-role').value = settings.role; $('set-about').value = settings.about;
+            $('set-system').value = settings.system; $('set-dummy').checked = settings.dummy; $('set-think').checked = settings.think;
+            $('set-gclient').value = settings.gclient || ''; $('set-url').value = settings.url; $('set-key').value = settings.key; $('set-model').value = settings.model;
+            draftColor = settings.color;
+            $('swatches').innerHTML = COLORS.map(c =>
+                '<button type="button" class="swatch" data-color="' + c + '" style="background:' + c + '" aria-label="Warna ' + c + '"></button>').join("");
+            document.querySelectorAll('.swatch').forEach(s => s.onclick = () => { draftColor = s.dataset.color; updatePreview(); });
+            updatePreview(); showTab(tab || 'profile'); toggleSidebar(false);
+            $('settings-overlay').classList.add('active');
+        }
+
+        function closeSettings() {
+            $('settings-overlay').classList.remove('active');
+            input.focus();
+        }
+
+        function saveSettings() {
+            settings = {
+                name: $('set-name').value.trim(), nick: $('set-nick').value.trim(), role: $('set-role').value.trim(),
+                about: $('set-about').value.trim(), color: draftColor, system: $('set-system').value,
+                dummy: $('set-dummy').checked, think: $('set-think').checked, url: $('set-url').value.trim() || DEFAULTS.url,
+                key: $('set-key').value.trim(), model: $('set-model').value.trim() || DEFAULTS.model, gclient: $('set-gclient').value.trim()
+            };
+            store.set('sougpt_settings', JSON.stringify(settings));
+            applyProfile(); updateThinkToggle(); closeSettings(); initGoogle();
+        }
+
+        const THINK_INSTRUCTION = [
+            "THINKING MODE (applies on top of every instruction above).",
+            "Before each reply, write your private reasoning inside <think>...</think>, then write the final reply after </think>.",
+            "Rules for the reasoning:",
+            "- Write it in the same language as the user's last message.",
+            "- It must be about THIS message and this conversation only: what the user really asks, what matters from earlier messages, relevant facts and constraints, any ambiguity or trap.",
+            "- Plain short lines, one thought per line, no markdown, no bullets. Each line is a short step in gerund style, e.g. \"Understanding the question about X.\" (translate to the user's language).",
+            "- The last line states how you will answer: tone, length and format, following the system instructions and persona above.",
+            "- Match depth to the question: a greeting or simple question gets one or two lines, a hard task as many as it needs.",
+            "- Do not address the user inside <think> and do not write the answer there.",
+            "The final reply must follow exactly what the last reasoning line decided. Never repeat the reasoning in the reply and never mention the <think> block."
+        ].join("\n");
+
+        function buildSystemPrompt(withThink) {
+            const p = [];
+            if (settings.name || settings.nick) p.push("Nama pengguna: " + (settings.name || settings.nick) + (settings.nick ? " (panggil: " + settings.nick + ")" : ""));
+            if (settings.role) p.push("Pekerjaan/peran: " + settings.role);
+            if (settings.about) p.push("Tentang pengguna: " + settings.about);
+            return [settings.system.trim(), p.length ? "Profil pengguna:\n" + p.join("\n") : "", withThink ? THINK_INSTRUCTION : ""].filter(Boolean).join("\n\n");
+        }
+
+        function updateThinkToggle() {
+            const b = $('think-toggle'), on = !!settings.think;
+            b.classList.toggle('on', on && !settings.dummy);
+            b.classList.toggle('dim', !!settings.dummy);
+            b.setAttribute('aria-pressed', String(on));
+            b.title = settings.dummy ? 'Thinking tidak tersedia di mode dummy' : (on ? 'Mode thinking aktif' : 'Mode thinking mati');
+        }
+
+        function toggleThink() {
+            settings.think = !settings.think;
+            store.set('sougpt_settings', JSON.stringify(settings));
+            updateThinkToggle();
+        }
+
+        function toggleSidebar(open) {
+            $('sidebar').classList.toggle('open', open);
+            $('sidebar-backdrop').classList.toggle('show', open);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') { closeSettings(); closeAcct(); toggleSidebar(false); }
+        });
+
+        /* ── Chat ── */
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+            if (textarea.value === '') textarea.style.height = '24px';
+        }
+
+        function handleKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function scrollToBottom() {
+            const c = $('chat-container');
+            c.scrollTop = c.scrollHeight;
+        }
+
+        /* ── Unggah gambar (dikecilkan dulu supaya muat di penyimpanan browser) ── */
+        const MAX_IMG = 4;
+        let attached = []; // data URL gambar yang menunggu dikirim
+
+        function shrinkImage(file) {
+            return new Promise((ok, no) => {
+                const url = URL.createObjectURL(file), img = new Image();
+                img.onload = () => {
+                    const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+                    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.75));
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); no(new Error('bukan gambar')); };
+                img.src = url;
+            });
+        }
+
+        function renderAttach() {
+            const el = $('attach-strip');
+            el.hidden = !attached.length;
+            el.innerHTML = attached.map((u, i) => '<div class="att"><img src="' + u + '" alt=""><button type="button" aria-label="Hapus gambar" onclick="attached.splice(' + i + ', 1); renderAttach()">×</button></div>').join('');
+        }
+
+        async function addImages(files) {
+            for (const f of Array.from(files || [])) {
+                if (!/^image\//.test(f.type)) continue;
+                if (attached.length >= MAX_IMG) { alert('Maksimal ' + MAX_IMG + ' gambar per pesan.'); break; }
+                try { attached.push(await shrinkImage(f)); } catch (e) {}
+            }
+            renderAttach();
+        }
+
+        input.addEventListener('paste', e => {
+            const f = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(x => /^image\//.test(x.type));
+            if (f.length) { e.preventDefault(); addImages(f); }
+        });
+
+        function appendUserMessage(text, instant, images) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message user' + (instant ? ' instant' : '');
+            msgDiv.innerHTML = (images && images.length ? '<div class="msg-imgs">' + images.map(u => '<img src="' + esc(u) + '" alt="Gambar terlampir">').join('') + '</div>' : '') + (text ? '<div class="content">' + esc(text) + '</div>' : '');
+            chatInner.appendChild(msgDiv);
+            scrollToBottom();
+        }
+
+        /* ── Mode thinking ── */
+        const liveStates = new Map(); // id elemen loading -> status balasan yang sedang berjalan
+        const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg>';
+        const THINK_HTML = '<div class="think" hidden>' +
+            '<button type="button" class="think-head" aria-expanded="false"><span class="think-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+            '<span class="think-title">Berpikir…</span><span class="think-time"></span>' + CHEV + '</button>' +
+            '<div class="think-card" hidden><div class="think-row">' +
+            '<button type="button" class="think-row-head" aria-expanded="true"><span class="think-row-title"></span>' + CHEV + '</button>' +
+            '<div class="think-body"></div></div></div></div>';
+
+        /*PURE-START*/
+        const THINK_TAGS = ['<think>', '<thinking>', '<thought>', '</think>', '</thinking>', '</thought>'];
+
+        // Buang pecahan tag di ujung teks yang masih mengalir (mis. "</thi") supaya tidak sempat tampil.
+        function trimPartialTag(s) {
+            const m = s.match(/<\/?[a-z]*$/i);
+            if (!m) return s;
+            const frag = m[0].toLowerCase();
+            return THINK_TAGS.some(t => t.startsWith(frag) && t !== frag) ? s.slice(0, m.index) : s;
+        }
+
+        // Pisahkan teks mentah model menjadi thinking (blok <think>/<thinking>/<thought>) dan jawaban.
+        function splitThink(raw, final) {
+            raw = String(raw || '');
+            const open = /<(think|thinking|thought)>/gi;
+            let answer = '', parts = [], pos = 0, unclosed = false;
+            for (;;) {
+                open.lastIndex = pos;
+                const m = open.exec(raw);
+                if (!m) { answer += raw.slice(pos); break; }
+                answer += raw.slice(pos, m.index);
+                const from = m.index + m[0].length;
+                const close = new RegExp('</' + m[1] + '>', 'gi');
+                close.lastIndex = from;
+                const c = close.exec(raw);
+                if (!c) { parts.push(raw.slice(from)); unclosed = true; break; }
+                parts.push(raw.slice(from, c.index));
+                pos = c.index + c[0].length;
+            }
+            if (!final) {
+                if (unclosed) parts[parts.length - 1] = trimPartialTag(parts[parts.length - 1]);
+                else answer = trimPartialTag(answer);
+            }
+            return { think: parts.map(p => p.trim()).filter(Boolean).join('\n'), answer: final ? answer.trim() : answer.replace(/^\s+/, ''), unclosed };
+        }
+
+        function cleanThinkLine(s) {
+            return s.replace(/^\s*(?:#{1,6}\s+|[-*•+]\s+|\d+[.)]\s+|>\s+)/, '').replace(/\*\*|__|`/g, '').trim();
+        }
+
+        function thinkLines(text) {
+            return String(text || '').replace(/\r\n?/g, '\n').split('\n').map(cleanThinkLine).filter(Boolean);
+        }
+
+        // Judul = baris thinking terbaru. Saat mengalir, pakai baris terakhir yang sudah lengkap.
+        function thinkTitle(text, streaming) {
+            const lines = thinkLines(text);
+            if (streaming && lines.length > 1 && !/\n\s*$/.test(text)) lines.pop();
+            let t = lines[lines.length - 1] || '';
+            if (t.length > 90) { const m = t.match(/^(.{20,140}?[.!?])(\s|$)/); if (m) t = m[1]; }
+            return t;
+        }
+
+        function fmtDuration(ms) {
+            const s = Math.max(1, Math.round(ms / 1000));
+            if (s < 60) return s + ' dtk';
+            const m = Math.floor(s / 60), r = s % 60;
+            return m + ' mnt' + (r ? ' ' + r + ' dtk' : '');
+        }
+        /*PURE-END*/
+
+        function buildAiEl(extra) {
+            const el = document.createElement('div');
+            el.className = 'message ai' + (extra ? ' ' + extra : '');
+            el.innerHTML = '<div class="msg-header">' + AVATAR_SVG + '<div class="msg-name">souGPT.exe</div></div>' + THINK_HTML +
+                '<div class="thinking-loader" hidden><div></div><div></div><div></div></div><div class="content md" hidden></div>';
+            return el;
+        }
+
+        // o: { answer, think, thinkMs, active, mode, done }
+        function paintAiParts(el, o) {
+            const hasAns = o.answer.trim() !== '', hasThink = o.think.trim() !== '';
+            const showThink = hasThink || (o.mode && !hasAns && !o.done);
+            const block = el.querySelector('.think');
+            block.hidden = !showThink;
+            block.classList.toggle('active', !!o.active);
+            if (showThink) {
+                const title = hasThink ? thinkTitle(o.think, o.active) : 'Berpikir…';
+                el.querySelector('.think-title').textContent = title;
+                el.querySelector('.think-row-title').textContent = title;
+                el.querySelector('.think-time').textContent = (!o.active && hasThink && o.thinkMs != null) ? fmtDuration(o.thinkMs) : '';
+                el.querySelector('.think-body').innerHTML = thinkLines(o.think).map(l => '<p>' + esc(l) + '</p>').join('');
+            }
+            el.querySelector('.thinking-loader').hidden = hasAns || showThink || !!o.done;
+            const c = el.querySelector('.content.md');
+            c.hidden = !hasAns;
+            if (hasAns) c.innerHTML = renderMarkdown(o.answer);
+            el.querySelector('.avatar').classList.toggle('thinking', !o.done);
+        }
+
+        chatInner.addEventListener('click', e => {
+            const head = e.target.closest('.think-head'), row = e.target.closest('.think-row-head');
+            if (head) {
+                const open = head.getAttribute('aria-expanded') !== 'true';
+                head.setAttribute('aria-expanded', String(open));
+                head.parentNode.querySelector('.think-card').hidden = !open;
+            } else if (row) {
+                const open = row.getAttribute('aria-expanded') !== 'true';
+                row.setAttribute('aria-expanded', String(open));
+                row.parentNode.querySelector('.think-body').hidden = !open;
+            }
+        });
+
+        function appendAiMessage(replyText, instant, meta) {
+            const el = buildAiEl(instant ? 'instant' : '');
+            paintAiParts(el, { answer: replyText, think: (meta && meta.think) || '', thinkMs: meta && meta.thinkMs, active: false, mode: false, done: true });
+            chatInner.appendChild(el);
+            scrollToBottom();
+        }
+
+        /* ── Balasan yang sedang mengalir (streaming) ── */
+        function liveView(st) {
+            return { answer: st.answer, think: st.think, thinkMs: st.thinkEnd ? st.thinkEnd - st.t0 : null,
+                     active: !st.done && st.thinkEnd == null, mode: st.mode, done: st.done };
+        }
+
+        function paintLive(st) {
+            const el = $(st.id);
+            if (!el) return; // chat lain sedang dibuka; tampilan dibangun ulang saat kembali
+            const box = $('chat-container');
+            const near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+            paintAiParts(el, liveView(st));
+            if (near) scrollToBottom();
+        }
+
+        function schedulePaint(st) {
+            if (st.raf) return;
+            st.raf = requestAnimationFrame(() => { st.raf = 0; paintLive(st); });
+        }
+
+        function syncLive(st, final) {
+            const p = splitThink(st.raw, final);
+            st.answer = p.answer;
+            st.think = st.mode ? [st.reasoning.trim(), p.think].filter(Boolean).join('\n\n') : '';
+            if (st.thinkEnd == null && (final || p.answer.trim())) st.thinkEnd = Date.now();
+        }
+
+        function applyFull(st, msg) {
+            st.raw = String(msg.content || '');
+            const r = msg.reasoning_content ?? msg.reasoning ?? msg.thinking;
+            st.reasoning = typeof r === 'string' ? r : '';
+        }
+
+        function finishLive(st) { st.done = true; syncLive(st, true); }
+
+        async function readSse(response, onPayload) {
+            const reader = response.body.getReader(), dec = new TextDecoder();
+            let buf = '';
+            const flush = last => {
+                const lines = buf.split(/\r?\n/);
+                buf = last ? '' : lines.pop();
+                for (const l of lines) { const t = l.trim(); if (t.startsWith('data:')) onPayload(t.slice(5).trim()); }
+            };
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buf += dec.decode(value, { stream: true });
+                flush(false);
+            }
+            buf += dec.decode();
+            flush(true);
+        }
+
+        // Minta streaming; kalau server menolak parameter stream (400/422) atau membalas JSON biasa, pakai jalur non-stream.
+        async function requestCompletion(messages, st) {
+            const post = stream => fetch(settings.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${settings.key}` },
+                body: JSON.stringify({ model: settings.model, messages: messages, temperature: 0.7, stream: stream })
+            });
+            let res = await post(true);
+            if (res.status === 400 || res.status === 422) res = await post(false);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if ((res.headers.get('content-type') || '').includes('text/event-stream') && res.body) {
+                await readSse(res, payload => {
+                    if (!payload || payload === '[DONE]') return;
+                    let o; try { o = JSON.parse(payload); } catch (e) { return; }
+                    if (o.error) throw new Error(o.error.message || 'Kesalahan dari server');
+                    const c = o.choices && o.choices[0], d = c && (c.delta || c.message);
+                    if (!d) return;
+                    if (typeof d.content === 'string') st.raw += d.content;
+                    const r = d.reasoning_content ?? d.reasoning ?? d.thinking;
+                    if (typeof r === 'string') st.reasoning += r;
+                    syncLive(st, false);
+                    schedulePaint(st);
+                });
+            } else {
+                const data = await res.json();
+                const m = data && data.choices && data.choices[0] && data.choices[0].message;
+                if (!m) throw new Error('Format respons API tidak dikenali');
+                applyFull(st, m);
+            }
+        }
+
+        /* ── Mode dummy (Pengaturan → Koneksi) ── */
+        const DUMMY_DELAY_MS = 1800;
+        const DUMMY_REPLIES = [
+            "Ini balasan dummy dari **souGPT.exe**. Contoh kode Python:\n\n" + F + "python\nimport time\n\ndef fibonacci(n):\n    a, b = 0, 1\n    for _ in range(n):\n        yield a\n        a, b = b, a + b\n\nstart = time.time()\nprint(\"Deret Fibonacci pertama (20 angka):\", list(fibonacci(20)), \"selesai dalam\", round(time.time() - start, 6), \"detik\")\n" + F + "\n\nBlok kode punya label bahasa dan tombol salin, dan baris yang panjang bisa digeser ke samping.",
+            "Balasan dummy kedua, dengan dua bahasa.\n\n" + F + "javascript\nconst sapa = nama => `Halo, ${nama}!`;\nconsole.log(sapa(\"dunia\"));\n" + F + "\n\n" + F + "bash\nnode app.js && echo \"selesai\"\n" + F + "\n\nTeks `inline` juga dirender, begitu juga **tebal** dan *miring*.",
+            "Balasan dummy ketiga, tanpa kode:\n\n- poin pertama\n- poin kedua dengan `kode inline`\n\n> Kutipan singkat.\n\nSetelah ini urutannya kembali ke balasan pertama."
+        ];
+        let dummyIndex = 0;
+        function fakeApi() {
+            const content = DUMMY_REPLIES[dummyIndex++ % DUMMY_REPLIES.length];
+            return new Promise(resolve => setTimeout(() => resolve({ choices: [{ message: { content } }] }), DUMMY_DELAY_MS));
+        }
+
+        // Balasan yang sedang berjalan: avatar berdenyut, blok thinking dan jawaban mengalir
+        function makeLoading(loadingId) {
+            const el = buildAiEl('');
+            el.id = loadingId;
+            const st = liveStates.get(loadingId);
+            paintAiParts(el, st ? liveView(st) : { answer: '', think: '', mode: false, done: false });
+            return el;
+        }
+
+        function updateSendState() {
+            sendBtn.disabled = !!(current && pending.has(current.id));
+        }
+
+        async function sendMessage() {
+            const text = input.value.trim();
+            if ((!text && !attached.length) || !current || pending.has(current.id)) return;
+
+            const chat = current;
+            const imgs = attached.slice(), um = { role: "user", content: text }; if (imgs.length) um.images = imgs; chat.messages.push(um);
+            if (!chat.title) chat.title = makeTitle(text || 'Gambar');
+            chat.updated = Date.now();
+            persistChat(chat);
+            store.set(CURRENT_KEY, chat.id);
+            renderList();
+
+            appendUserMessage(text, false, imgs);
+            const history = chat.messages.map(m => ({ role: m.role, content: (m.images && m.images.length) ? [{ type: 'text', text: m.content || 'Lihat gambar ini.' }].concat(m.images.map(u => ({ type: 'image_url', image_url: { url: u } }))) : m.content }));
+
+            input.value = ""; attached = []; renderAttach();
+            autoResize(input);
+
+            const loadingId = 'loading-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            const thinkMode = !!settings.think && !settings.dummy;
+            const live = { id: loadingId, t0: Date.now(), raw: '', reasoning: '', think: '', answer: '', thinkEnd: null, done: false, mode: thinkMode, raf: 0 };
+            liveStates.set(loadingId, live);
+            pending.set(chat.id, loadingId);
+            updateSendState();
+            chatInner.appendChild(makeLoading(loadingId));
+            scrollToBottom();
+
+            try {
+                if (settings.dummy) {
+                    applyFull(live, (await fakeApi()).choices[0].message);
+                } else {
+                    if (!settings.key) throw new Error("API key belum diisi (Pengaturan → Koneksi)");
+                    const sys = buildSystemPrompt(thinkMode);
+                    const messages = (sys ? [{ role: "system", content: sys }] : []).concat(history);
+                    await requestCompletion(messages, live);
+                }
+                finishLive(live);
+                if (thinkMode && !live.answer && live.think) throw new Error("Model hanya mengirim thinking tanpa jawaban (kemungkinan terpotong)");
+                const meta = live.think ? { think: live.think, thinkMs: live.thinkEnd - live.t0 } : null;
+                // simpan ke chat asalnya, walau kamu sudah pindah ke chat lain selagi menunggu
+                const target = getChat(chat.id);
+                if (target) {
+                    target.messages.push(Object.assign({ role: "assistant", content: live.answer }, meta));
+                    target.updated = Date.now();
+                    persistChat(target);
+                }
+                const el = $(loadingId);
+                if (el) {
+                    if (target) { paintLive(live); el.removeAttribute('id'); } else el.remove();
+                } else if (target && current && current.id === target.id) appendAiMessage(live.answer, true, meta);
+                renderList();
+
+            } catch (error) {
+                const loadingEl = $(loadingId);
+                if (loadingEl) {
+                    loadingEl.innerHTML = '<div class="msg-header">' + AVATAR_SVG + '<div class="msg-name">souGPT.exe</div></div>' +
+                        '<div class="content" style="color: #e74c3c;">Error: ' + esc(error.message) + '. Periksa Pengaturan → Koneksi.</div>';
+                    scrollToBottom();
+                }
+            } finally {
+                liveStates.delete(loadingId);
+                pending.delete(chat.id);
+                updateSendState();
+            }
+        }
+
+        /* ── Daftar chat: buka, chat baru, ganti nama, hapus, cari ── */
+        function renderChat() {
+            chatInner.innerHTML = '';
+            current.messages.forEach(m => {
+                if (m.role === 'user') appendUserMessage(m.content, true, m.images);
+                else appendAiMessage(m.content, true, m);
+            });
+            if (pending.has(current.id)) chatInner.appendChild(makeLoading(pending.get(current.id)));
+            updateSendState();
+            scrollToBottom();
+        }
+
+        function daysAgo(n) {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() - n);
+            return d.getTime();
+        }
+
+        function groupLabel(t) {
+            if (t >= daysAgo(0)) return 'Hari ini';
+            if (t >= daysAgo(1)) return 'Kemarin';
+            if (t >= daysAgo(7)) return '7 hari terakhir';
+            return 'Lebih lama';
+        }
+
+        const ICON_EDIT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+        const ICON_TRASH = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
+
+        function renderList() {
+            if (renamingId) return; // jangan hapus kolom ganti nama yang sedang diketik
+            const list = $('chat-list');
+            const q = $('chat-search').value.trim().toLowerCase();
+            const items = q
+                ? chats.filter(c => (c.title || '').toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q)))
+                : chats;
+            if (!items.length) {
+                list.innerHTML = '<div class="chat-empty">' + (q ? 'Tidak ada chat yang cocok.' : 'Belum ada chat tersimpan. Chat yang kamu kirim akan muncul di sini.') + '</div>';
+                return;
+            }
+            let html = '', last = '';
+            items.forEach(c => {
+                const g = groupLabel(c.updated);
+                if (g !== last) { html += '<div class="chat-group">' + g + '</div>'; last = g; }
+                const title = c.title || 'Chat baru';
+                html += '<div class="chat-item' + (current && current.id === c.id ? ' active' : '') + '" data-id="' + esc(c.id) + '">' +
+                    '<div class="chat-item-main" role="button" tabindex="0" title="' + esc(title) + '"><span class="chat-item-title">' + esc(title) + '</span></div>' +
+                    '<div class="chat-item-acts">' +
+                    '<button type="button" class="chat-item-act" data-act="rename" aria-label="Ganti nama">' + ICON_EDIT + '</button>' +
+                    '<button type="button" class="chat-item-act danger" data-act="delete" aria-label="Hapus">' + ICON_TRASH + '</button>' +
+                    '</div></div>';
+            });
+            list.innerHTML = html;
+        }
+
+        function openChat(id) {
+            const c = chats.find(x => x.id === id);
+            if (!c) return;
+            toggleSidebar(false);
+            if (current && current.id === id) return;
+            current = c;
+            store.set(CURRENT_KEY, c.id);
+            renderChat();
+            renderList();
+        }
+
+        function newChat() {
+            if (current && !current.messages.length) { input.focus(); return; }
+            current = makeChat();
+            store.set(CURRENT_KEY, current.id);
+            renderChat();
+            renderList();
+            input.focus();
+        }
+
+        function startRename(id) {
+            const c = chats.find(x => x.id === id);
+            const row = document.querySelector('.chat-item[data-id="' + id + '"]');
+            if (!c || !row) return;
+            const titleEl = row.querySelector('.chat-item-title');
+            const inp = document.createElement('input');
+            inp.className = 'rename-input';
+            inp.maxLength = 80;
+            inp.value = c.title;
+            renamingId = id;
+            titleEl.replaceWith(inp);
+            inp.focus();
+            inp.select();
+            let done = false;
+            const finish = save => {
+                if (done) return;
+                done = true;
+                renamingId = null;
+                const v = inp.value.trim();
+                if (save && v && v !== c.title) { c.title = v; persistChat(c); }
+                renderList();
+            };
+            inp.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+                else if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+            });
+            inp.addEventListener('blur', () => finish(true));
+        }
+
+        function deleteChat(id) {
+            const c = chats.find(x => x.id === id);
+            if (!c) return;
+            if (!confirm('Hapus chat "' + (c.title || 'Chat baru') + '"? Ini tidak bisa dibatalkan.')) return;
+            chats = baseChats().filter(x => x.id !== id);
+            saveAll();
+            if (current && current.id === id) {
+                current = makeChat();
+                store.set(CURRENT_KEY, current.id);
+                renderChat();
+            }
+            renderList();
+        }
+
+        $('chat-list').addEventListener('click', e => {
+            const row = e.target.closest('.chat-item');
+            if (!row || renamingId) return;
+            const act = e.target.closest('[data-act]');
+            if (act) {
+                if (act.dataset.act === 'rename') startRename(row.dataset.id);
+                else deleteChat(row.dataset.id);
+                return;
+            }
+            openChat(row.dataset.id);
+        });
+
+        $('chat-list').addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || !e.target.classList.contains('chat-item-main')) return;
+            openChat(e.target.closest('.chat-item').dataset.id);
+        });
+
+        // kalau tab lain mengubah riwayat, ikuti
+        window.addEventListener('storage', e => {
+            if (e.key !== CHATS_KEY) return;
+            chats = loadChats();
+            if (current) {
+                const f = chats.find(c => c.id === current.id);
+                if (f) {
+                    const changed = f.messages.length !== current.messages.length;
+                    current = f;
+                    if (changed && !pending.has(f.id)) renderChat();
+                }
+            }
+            renderList();
+        });
+
+        /* ── Data: cadangan, pulihkan, hapus semua ── */
+        function setDataStatus(msg) { $('data-status').textContent = msg; }
+
+        function refreshDataInfo() {
+            const n = chats.length, m = chats.reduce((s, c) => s + c.messages.length, 0);
+            $('data-info').textContent = n ? n + ' chat (' + m + ' pesan) tersimpan di browser ini.' : 'Belum ada chat tersimpan.';
+        }
+
+        function backupJson() {
+            return JSON.stringify({ app: 'souGPT.exe', version: 1, exported: new Date().toISOString(), chats: chats }, null, 2);
+        }
+
+        function copyText(text) {
+            return new Promise(resolve => {
+                const fallback = () => {
+                    const ta = document.createElement('textarea');
+                    ta.value = text; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+                    let ok = false;
+                    try { ok = document.execCommand('copy'); } catch (e) {}
+                    ta.remove(); resolve(ok);
+                };
+                if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => resolve(true), fallback);
+                else fallback();
+            });
+        }
+
+        function exportChats() {
+            if (!chats.length) { setDataStatus('Belum ada chat untuk dicadangkan.'); return; }
+            const d = new Date(), p = n => String(n).padStart(2, '0');
+            const name = 'sougpt-chats-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '.json';
+            const url = URL.createObjectURL(new Blob([backupJson()], { type: 'application/json' }));
+            const a = document.createElement('a');
+            a.href = url; a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            setDataStatus('Cadangan diunduh: ' + name + '. Kalau tidak muncul, coba "Salin cadangan".');
+        }
+
+        function copyBackup() {
+            if (!chats.length) { setDataStatus('Belum ada chat untuk dicadangkan.'); return; }
+            copyText(backupJson()).then(ok => setDataStatus(ok ? 'Cadangan disalin. Tempel ke catatan atau file .json.' : 'Gagal menyalin. Coba "Unduh cadangan".'));
+        }
+
+        function importChatsFromText(text) {
+            let data;
+            try { data = JSON.parse(text); } catch (e) { setDataStatus('Isinya bukan JSON yang valid.'); return false; }
+            const list = Array.isArray(data) ? data : (data && Array.isArray(data.chats) ? data.chats : null);
+            if (!list) { setDataStatus('Format cadangan tidak dikenali.'); return false; }
+            const incoming = list.map(cleanChat).filter(c => c && c.messages.length);
+            if (!incoming.length) { setDataStatus('Tidak ada chat yang bisa diimpor.'); return false; }
+            const byId = new Map(baseChats().map(c => [c.id, c]));
+            let added = 0, replaced = 0, skipped = 0;
+            incoming.forEach(c => {
+                const old = byId.get(c.id);
+                if (!old) { byId.set(c.id, c); added++; }
+                else if (c.updated > old.updated) { byId.set(c.id, c); replaced++; }
+                else skipped++;
+            });
+            chats = Array.from(byId.values()).sort((a, b) => b.updated - a.updated);
+            saveAll();
+            if (current) {
+                const f = chats.find(c => c.id === current.id);
+                if (f && f !== current) {
+                    const changed = f.messages.length !== current.messages.length;
+                    current = f;
+                    if (changed && !pending.has(f.id)) renderChat();
+                }
+            }
+            renderList();
+            refreshDataInfo();
+            setDataStatus('Selesai: ' + added + ' chat baru, ' + replaced + ' diperbarui, ' + skipped + ' dilewati.');
+            return true;
+        }
+
+        function importFile(el) {
+            const f = el.files && el.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { importChatsFromText(String(r.result || '')); el.value = ''; };
+            r.onerror = () => { setDataStatus('Gagal membaca file.'); el.value = ''; };
+            r.readAsText(f);
+        }
+
+        function importPasted() {
+            const t = $('import-text').value.trim();
+            if (!t) { setDataStatus('Tempel isi cadangan dulu.'); return; }
+            if (importChatsFromText(t)) $('import-text').value = '';
+        }
+
+        function clearAllChats() {
+            if (!chats.length) { setDataStatus('Tidak ada chat untuk dihapus.'); return; }
+            if (!confirm('Hapus SEMUA ' + chats.length + ' chat? Ini tidak bisa dibatalkan. Unduh cadangan dulu kalau masih perlu.')) return;
+            chats = [];
+            saveAll();
+            current = makeChat();
+            store.set(CURRENT_KEY, current.id);
+            renderChat();
+            renderList();
+            refreshDataInfo();
+            setDataStatus('Semua chat dihapus.');
+        }
+
+        /* ── Mulai: muat riwayat dan buka chat terakhir ── */
+        (function init() {
+            try { localStorage.setItem('__sougpt_test', '1'); localStorage.removeItem('__sougpt_test'); persistOK = true; }
+            catch (e) { persistOK = false; }
+            $('storage-note').hidden = persistOK;
+            chats = loadChats();
+            const savedId = store.get(CURRENT_KEY);
+            current = chats.find(c => c.id === savedId) || chats[0] || makeChat();
+            renderChat();
+            renderList();
+            applyProfile();
+            updateThinkToggle();
+            initGoogle();
+        })();
+    </script>
+</body>
+</html>
